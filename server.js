@@ -47,12 +47,12 @@ app.get("/api/health", (_req, res) => {
   });
 });
 
-app.use("/api/auth", authRoutes);
-app.use("/api/profile", profileRoutes);
-app.use("/api/services", serviceRoutes);
-app.use("/api/products", productRoutes);
-app.use("/api/jobs", jobRoutes);
-app.use("/api/conversations", conversationRoutes);
+app.use("/api/v1/auth", authRoutes);
+app.use("/api/v1/profile", profileRoutes);
+app.use("/api/v1/services", serviceRoutes);
+app.use("/api/v1/products", productRoutes);
+app.use("/api/v1/jobs", jobRoutes);
+app.use("/api/v1/conversations", conversationRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
