@@ -22,7 +22,7 @@ export function assertJwtConfiguration() {
 }
 
 export function signAccessToken(userId, sessionId, secret = getJwtSecret()) {
-  return jwt.sign({}, secret, {
+  return jwt.sign({ userId }, secret, {
     algorithm: "HS256",
     subject: String(userId),
     jwtid: sessionId,
