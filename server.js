@@ -14,7 +14,11 @@ import { assertJwtConfiguration } from "./utils/jwt.js";
 
 const app = express();
 const port = Number(process.env.PORT ?? 5000);
-const defaultOrigins = ["http://localhost:5173", "http://127.0.0.1:5173"];
+const defaultOrigins = [
+  "http://localhost:5173",
+  "http://127.0.0.1:5173",
+  "https://gigdex-chi.vercel.app/",
+];
 const allowedOrigins = process.env.CLIENT_ORIGIN
   ? process.env.CLIENT_ORIGIN.split(",").map((origin) => origin.trim())
   : defaultOrigins;
