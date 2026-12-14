@@ -14,14 +14,7 @@ import { assertJwtConfiguration } from "./utils/jwt.js";
 
 const app = express();
 const port = Number(process.env.PORT ?? 5000);
-const defaultOrigins = [
-  "http://localhost:8080",
-  "http://127.0.0.1:8080",
-  "http://localhost:8081",
-  "http://127.0.0.1:8081",
-  "http://localhost:5173",
-  "http://127.0.0.1:5173",
-];
+const defaultOrigins = ["http://localhost:5173", "http://127.0.0.1:5173"];
 const allowedOrigins = process.env.CLIENT_ORIGIN
   ? process.env.CLIENT_ORIGIN.split(",").map((origin) => origin.trim())
   : defaultOrigins;
