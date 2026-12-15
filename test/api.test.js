@@ -32,7 +32,7 @@ test("protected logout rejects requests without a bearer token", async (context)
   await new Promise((resolve) => server.once("listening", resolve));
   const address = server.address();
   const response = await fetch(
-    `http://127.0.0.1:${address.port}/api/auth/logout`,
+    `http://127.0.0.1:${address.port}/api/v1/auth/logout`,
     {
       method: "POST",
     },
