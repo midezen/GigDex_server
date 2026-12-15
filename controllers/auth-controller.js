@@ -97,7 +97,13 @@ export const login = asyncHandler(async (req, res) => {
     expiresIn: "2d",
   });
 
-  res.status(200).json({ message: "Login successful", user, token });
+  res
+    .status(200)
+    .json({
+      message: "Login successful",
+      user: { ...user, id: user._id },
+      token,
+    });
 
   //   const session = await createSession(user);
   //   res.json({
