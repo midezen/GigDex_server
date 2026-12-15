@@ -1,30 +1,11 @@
-import { randomBytes } from "node:crypto";
 import bcrypt from "bcryptjs";
 import User from "../models/User.js";
-import Session from "../models/Session.js";
 import { asyncHandler, HttpError, requireText } from "../utils/http.js";
 import { isOauStudentEmail } from "../utils/student-email.js";
 import { normalizeSellerProfile } from "../utils/seller-profile.js";
 import { toPublicUser } from "../utils/user-view.js";
-import {
-  hashSessionId,
-  SESSION_SECONDS,
-  signAccessToken,
-} from "../utils/jwt.js";
 
 import jwt from "jsonwebtoken";
-
-async function createSession(user) {
-  const sessionId = randomBytes(32).toString("base64url");
-  const token = signAccessToken(user._id, sessionId);
-  const expiresAt = new Date(Date.now() + SESSION_SECONDS * 1000);
-  await Session.create({
-    user: user._id,
-    sessionIdHash: hashSessionId(sessionId),
-    expiresAt,
-  });
-  return { token, expiresAt };
-}
 
 export const register = asyncHandler(async (req, res) => {
   const fullName = requireText(req.body.fullName, "Full name", {
@@ -102,9 +83,4 @@ export const login = asyncHandler(async (req, res) => {
     user: { ...user, id: user._id },
     token,
   });
-});
-
-export const logout = asyncHandler(async (req, res) => {
-  await req.authSession.deleteOne();
-  res.status(204).end();
 });
