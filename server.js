@@ -9,6 +9,7 @@ import serviceRoutes from "./routes/service-routes.js";
 import productRoutes from "./routes/product-routes.js";
 import jobRoutes from "./routes/job-routes.js";
 import conversationRoutes from "./routes/conversation-routes.js";
+import Session from "./models/Session.js";
 import { errorHandler, notFoundHandler } from "./middleware/error-handler.js";
 import { assertJwtConfiguration } from "./utils/jwt.js";
 
@@ -59,6 +60,18 @@ export async function startServer() {
     throw new Error("MONGO_URI is required to start GigDex Server.");
   assertJwtConfiguration();
   await mongoose.connect(process.env.MONGO_URI);
+
+  const sessionIndexes = await Session.collection.indexes();
+  const obsoleteUniqueUserIndex = sessionIndexes.find(
+    (index) =>
+      index.unique &&
+      index.key.user === 1 &&
+      Object.keys(index.key).length === 1,
+  );
+  if (obsoleteUniqueUserIndex) {
+    await Session.collection.dropIndex(obsoleteUniqueUserIndex.name);
+  }
+  await Session.createIndexes();
 
   return app.listen(port, () => {
     console.log(`GigDex API listening on port ${port}`);
