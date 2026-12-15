@@ -12,6 +12,8 @@ import {
   signAccessToken,
 } from "../utils/jwt.js";
 
+import jwt from "jsonwebtoken";
+
 async function createSession(user) {
   const sessionId = randomBytes(32).toString("base64url");
   const token = signAccessToken(user._id, sessionId);
@@ -91,12 +93,18 @@ export const login = asyncHandler(async (req, res) => {
     throw new HttpError(401, "Email or password is incorrect.");
   }
 
-  const session = await createSession(user);
-  res.json({
-    token: session.token,
-    expiresAt: session.expiresAt,
-    user: toPublicUser(user),
+  const token = jwt.sign({ user_id: user._id }, process.env.JWT_SECRET, {
+    expiresIn: "2d",
   });
+
+  res.status(200).json({ message: "Login successful", user, token });
+
+  //   const session = await createSession(user);
+  //   res.json({
+  //     token: session.token,
+  //     expiresAt: session.expiresAt,
+  //     user: toPublicUser(user),
+  //   });
 });
 
 export const logout = asyncHandler(async (req, res) => {

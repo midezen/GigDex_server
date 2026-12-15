@@ -28,17 +28,29 @@ async function findSession(token) {
 }
 
 export const requireAuth = asyncHandler(async (req, _res, next) => {
-  const authorization = req.get("authorization") ?? "";
-  const [scheme, token, extra] = authorization.split(" ");
+  const token = req.headers["authorization"];
 
-  if (scheme?.toLowerCase() !== "bearer" || !token || extra) {
-    throw new HttpError(401, "Sign in to continue.");
-  }
+  if (!token) return _res.status(404).json("You are not logged in");
 
-  const session = await findSession(token);
-  req.user = session.user;
-  req.authSession = session;
-  next();
+  jwt.verify(token, process.env.JWT_SECRET, (err, data) => {
+    if (err) {
+      _res.status(401).json({ message: "Unauthorized: Your token is invalid" });
+    }
+
+    req.user = data;
+    next();
+  });
+  // const authorization = req.get("authorization") ?? "";
+  // const [scheme, token, extra] = authorization.split(" ");
+
+  // if (scheme?.toLowerCase() !== "bearer" || !token || extra) {
+  //   throw new HttpError(401, "Sign in to continue.");
+  // }
+
+  // const session = await findSession(token);
+  // req.user = session.user;
+  // req.authSession = session;
+  // next();
 });
 
 export const optionalAuth = asyncHandler(async (req, _res, next) => {
