@@ -28,7 +28,7 @@ async function findSession(token) {
 }
 
 export const requireAuth = asyncHandler(async (req, _res, next) => {
-  const token = req.headers["authorization"];
+  const token = req.headers["authorization"].split(" ")[1];
 
   if (!token) return _res.status(404).json("You are not logged in");
 
