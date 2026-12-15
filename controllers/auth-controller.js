@@ -60,7 +60,10 @@ export const register = asyncHandler(async (req, res) => {
   assertJwtConfiguration();
 
   if (await User.exists({ email })) {
-    throw new HttpError(409, "An account with this email already exists. Log in instead.");
+    throw new HttpError(
+      409,
+      "An account with this email already exists. Log in instead.",
+    );
   }
 
   const passwordHash = await bcrypt.hash(password, 12);
@@ -79,7 +82,10 @@ export const register = asyncHandler(async (req, res) => {
     try {
       await User.deleteOne({ _id: user._id });
     } catch (cleanupError) {
-      console.error("Failed to clean up user after session creation failed:", cleanupError);
+      console.error(
+        "Failed to clean up user after session creation failed:",
+        cleanupError,
+      );
     }
     throw error;
   }

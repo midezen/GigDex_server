@@ -16,7 +16,12 @@ test("duplicate email errors tell the user to log in", () => {
     },
   };
 
-  errorHandler({ code: 11000, keyPattern: { email: 1 } }, {}, response, () => {});
+  errorHandler(
+    { code: 11000, keyPattern: { email: 1 } },
+    {},
+    response,
+    () => {},
+  );
 
   assert.equal(statusCode, 409);
   assert.deepEqual(responseBody, {
