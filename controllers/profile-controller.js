@@ -36,7 +36,12 @@ function parseTools(value) {
 }
 
 export const getMyProfile = asyncHandler(async (req, res) => {
-  res.json({ user: toPublicUser(req.user) });
+  try {
+    const user = await User.findById(req.user.user_id);
+    res.json({ user: toPublicUser(user) });
+  } catch (error) {
+    res.status(500).json(error);
+  }
 });
 
 export const updateMyProfile = asyncHandler(async (req, res) => {
