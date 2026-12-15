@@ -7,6 +7,7 @@ import { isOauStudentEmail } from "../utils/student-email.js";
 import { normalizeSellerProfile } from "../utils/seller-profile.js";
 import { toPublicUser } from "../utils/user-view.js";
 import {
+  assertJwtConfiguration,
   hashSessionId,
   SESSION_SECONDS,
   signAccessToken,
@@ -56,6 +57,12 @@ export const register = asyncHandler(async (req, res) => {
     role === "seller"
       ? normalizeSellerProfile(req.body.sellerProfile)
       : undefined;
+  assertJwtConfiguration();
+
+  if (await User.exists({ email })) {
+    throw new HttpError(409, "An account with this email already exists. Log in instead.");
+  }
+
   const passwordHash = await bcrypt.hash(password, 12);
   const user = await User.create({
     fullName,
@@ -65,7 +72,17 @@ export const register = asyncHandler(async (req, res) => {
     role,
     ...(sellerProfile ? { sellerProfile } : {}),
   });
-  const session = await createSession(user);
+  let session;
+  try {
+    session = await createSession(user);
+  } catch (error) {
+    try {
+      await User.deleteOne({ _id: user._id });
+    } catch (cleanupError) {
+      console.error("Failed to clean up user after session creation failed:", cleanupError);
+    }
+    throw error;
+  }
 
   res.status(201).json({
     token: session.token,

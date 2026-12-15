@@ -18,6 +18,13 @@ export function errorHandler(error, _req, res, _next) {
   }
 
   if (error.code === 11000) {
+    if (error.keyPattern?.email || error.keyValue?.email) {
+      res
+        .status(409)
+        .json({ error: "An account with this email already exists. Log in instead." });
+      return;
+    }
+
     res
       .status(409)
       .json({ error: "A record with those details already exists." });
