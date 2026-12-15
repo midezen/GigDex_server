@@ -40,17 +40,7 @@ export const requireAuth = asyncHandler(async (req, _res, next) => {
     req.user = data;
     next();
   });
-  // const authorization = req.get("authorization") ?? "";
-  // const [scheme, token, extra] = authorization.split(" ");
-
-  // if (scheme?.toLowerCase() !== "bearer" || !token || extra) {
-  //   throw new HttpError(401, "Sign in to continue.");
-  // }
-
-  // const session = await findSession(token);
-  // req.user = session.user;
-  // req.authSession = session;
-  // next();
+  
 });
 
 export const optionalAuth = asyncHandler(async (req, _res, next) => {
