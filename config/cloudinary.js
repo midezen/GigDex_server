@@ -1,9 +1,11 @@
 import { v2 as cloudinary } from "cloudinary";
 import { HttpError } from "../utils/http.js";
 
-const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
-const apiKey = process.env.CLOUDINARY_API_KEY;
-const apiSecret = process.env.CLOUDINARY_API_SECRET;
+const cloudName = (process.env.CLOUDINARY_CLOUD_NAME ?? "")
+  .trim()
+  .replace(/^@/, "");
+const apiKey = (process.env.CLOUDINARY_API_KEY ?? "").trim();
+const apiSecret = (process.env.CLOUDINARY_API_SECRET ?? "").trim();
 
 export const isCloudinaryConfigured = Boolean(cloudName && apiKey && apiSecret);
 
@@ -34,10 +36,12 @@ export async function uploadImage(file, folder) {
         ],
       },
       (error, result) => {
-        if (error)
+        if (error) {
+          console.error("Cloudinary upload error:", error.message ?? error);
           return reject(
             new HttpError(502, "Cloudinary could not store this image."),
           );
+        }
         resolve({ url: result.secure_url, publicId: result.public_id });
       },
     );
