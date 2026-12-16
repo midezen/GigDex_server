@@ -28,33 +28,33 @@ async function findSession(token) {
 }
 
 export const requireAuth = asyncHandler(async (req, _res, next) => {
-  const token = req.headers["authorization"].split(" ")[1];
+  const authorization = req.get("authorization") ?? "";
+  const [scheme, token, extra] = authorization.split(" ");
+  if (scheme?.toLowerCase() !== "bearer" || !token || extra) {
+    throw new HttpError(401, "Sign in to continue.");
+  }
 
-  if (!token) return _res.status(404).json("You are not logged in");
-
-  jwt.verify(token, process.env.JWT_SECRET, (err, data) => {
-    if (err) {
-      _res.status(401).json({ message: "Unauthorized: Your token is invalid" });
-    }
-
+  try {
+    const data = jwt.verify(token, process.env.JWT_SECRET);
     req.user = data;
     next();
-  });
-  
+  } catch {
+    throw new HttpError(401, "Your access token is invalid or expired.");
+  }
 });
 
 export const optionalAuth = asyncHandler(async (req, _res, next) => {
   const authorization = req.get("authorization") ?? "";
   const [scheme, token, extra] = authorization.split(" ");
-  if (!authorization) return next();
-  if (scheme?.toLowerCase() !== "bearer" || !token) {
-    throw new HttpError(401, "Your access token is invalid or expired.");
+  if (!authorization || scheme?.toLowerCase() !== "bearer" || !token || extra) {
+    return next();
   }
-  if (extra)
-    throw new HttpError(401, "Your access token is invalid or expired.");
 
-  const session = await findSession(token);
-  req.user = session.user;
-  req.authSession = session;
+  try {
+    const data = jwt.verify(token, process.env.JWT_SECRET);
+    req.user = data;
+  } catch {
+    // Optional auth: proceed unauthenticated if token is invalid or expired.
+  }
   next();
 });

@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import mongoose from "mongoose";
 import Job from "../models/Job.js";
 import Payment from "../models/Payment.js";
 import Proposal from "../models/Proposal.js";
@@ -292,7 +293,7 @@ export const novacWebhook = asyncHandler(async (req, res) => {
 });
 
 export const getPaymentSummary = asyncHandler(async (req, res) => {
-  const userId = new Payment.base.Types.ObjectId(req.user.user_id);
+  const userId = new mongoose.Types.ObjectId(String(req.user.user_id));
   const [spent, pending, received] = await Promise.all([
     Payment.aggregate([
       {
