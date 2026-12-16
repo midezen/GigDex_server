@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import User from "../models/User.js";
 import Job from "../models/Job.js";
+import Payment from "../models/Payment.js";
 import Proposal from "../models/Proposal.js";
 import { deleteImage, uploadImage } from "../config/cloudinary.js";
 import { asyncHandler, HttpError, requireText } from "../utils/http.js";
@@ -269,17 +270,35 @@ export const getPublicProfile = asyncHandler(async (req, res) => {
   if (!user) throw new HttpError(404, "Profile not found.");
 
   let pendingJobs = [];
+  let pendingPayment = 0;
+  let totalReceived = 0;
   if (user.role === "seller") {
-    const proposals = await Proposal.find({
-      seller: user._id,
-      status: { $in: ["pending", "accepted"] },
-    })
-      .populate({
-        path: "job",
-        match: { status: { $in: ["open", "in-progress"] } },
-        select: "title category status",
+    const [proposals, pending, received] = await Promise.all([
+      Proposal.find({
+        seller: user._id,
+        status: { $in: ["pending", "accepted"] },
       })
-      .lean();
+        .populate({
+          path: "job",
+          match: { status: { $in: ["open", "in-progress"] } },
+          select: "title category status",
+        })
+        .lean(),
+      Payment.aggregate([
+        { $match: { seller: user._id, status: "successful", releasedAt: null } },
+        { $group: { _id: null, total: { $sum: "$amount" } } },
+      ]),
+      Payment.aggregate([
+        {
+          $match: {
+            seller: user._id,
+            status: "successful",
+            releasedAt: { $ne: null },
+          },
+        },
+        { $group: { _id: null, total: { $sum: "$amount" } } },
+      ]),
+    ]);
     pendingJobs = proposals
       .filter((proposal) => proposal.job)
       .map((proposal) => ({
@@ -288,7 +307,14 @@ export const getPublicProfile = asyncHandler(async (req, res) => {
         category: proposal.job.category,
         status: proposal.status === "accepted" ? "in-progress" : "pending",
       }));
+    pendingPayment = pending[0]?.total ?? 0;
+    totalReceived = received[0]?.total ?? 0;
   }
 
-  res.json({ user: toProfileUser(user), pendingJobs });
+  res.json({
+    user: toProfileUser(user),
+    pendingJobs,
+    pendingPayment,
+    totalReceived,
+  });
 });

@@ -9,11 +9,14 @@ import serviceRoutes from "./routes/service-routes.js";
 import productRoutes from "./routes/product-routes.js";
 import jobRoutes from "./routes/job-routes.js";
 import conversationRoutes from "./routes/conversation-routes.js";
+import paymentRoutes from "./routes/payment-routes.js";
 import Session from "./models/Session.js";
 import { errorHandler, notFoundHandler } from "./middleware/error-handler.js";
 import { assertJwtConfiguration } from "./utils/jwt.js";
 
 const app = express();
+const trustProxyHops = Number(process.env.TRUST_PROXY_HOPS ?? 0);
+if (trustProxyHops > 0) app.set("trust proxy", trustProxyHops);
 const port = Number(process.env.PORT ?? 5000);
 const defaultOrigins = [
   "http://localhost:5173",
@@ -51,6 +54,7 @@ app.use("/api/v1/services", serviceRoutes);
 app.use("/api/v1/products", productRoutes);
 app.use("/api/v1/jobs", jobRoutes);
 app.use("/api/v1/conversations", conversationRoutes);
+app.use("/api/v1/payments", paymentRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

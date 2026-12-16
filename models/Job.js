@@ -35,6 +35,18 @@ const JobSchema = new mongoose.Schema(
       ref: "Proposal",
       default: null,
     },
+    buyerMarkedDone: {
+      type: Boolean,
+      default: false,
+    },
+    sellerMarkedDone: {
+      type: Boolean,
+      default: false,
+    },
+    completedAt: {
+      type: Date,
+      default: null,
+    },
   },
   { timestamps: true, versionKey: false },
 );

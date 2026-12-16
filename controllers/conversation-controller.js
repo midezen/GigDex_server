@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import Conversation from "../models/Conversation.js";
+import Payment from "../models/Payment.js";
 import Service from "../models/Service.js";
 import { asyncHandler, HttpError, requireText } from "../utils/http.js";
 
@@ -8,9 +9,49 @@ const conversationPopulate = [
   { path: "participants", select: participantFields },
   { path: "messages.sender", select: "fullName avatar" },
   { path: "service", select: "title category price owner" },
-  { path: "job", select: "title category budget status buyer" },
+  {
+    path: "job",
+    select:
+      "title category budget status buyer assignedProposal buyerMarkedDone sellerMarkedDone",
+  },
   { path: "proposal", select: "amount timeline pitch status seller" },
 ];
+
+async function attachPayments(conversations) {
+  const proposalIds = conversations
+    .map((conv) => conv.proposal?._id)
+    .filter(Boolean);
+  if (!proposalIds.length) return conversations;
+
+  const payments = await Payment.find({ proposal: { $in: proposalIds } })
+    .sort({ createdAt: -1 })
+    .lean();
+  const paymentByProposal = new Map();
+  for (const payment of payments) {
+    const key = String(payment.proposal);
+    if (!paymentByProposal.has(key) || payment.status === "successful") {
+      paymentByProposal.set(key, payment);
+    }
+  }
+
+  return conversations.map((conv) => {
+    const plain = typeof conv.toObject === "function" ? conv.toObject() : conv;
+    const proposalId = plain.proposal?._id ? String(plain.proposal._id) : null;
+    const payment = proposalId ? paymentByProposal.get(proposalId) : null;
+    return {
+      ...plain,
+      payment: payment
+        ? {
+            reference: payment.reference,
+            status: payment.status,
+            amount: payment.amount,
+            paidAt: payment.paidAt,
+            releasedAt: payment.releasedAt,
+          }
+        : null,
+    };
+  });
+}
 
 export const listConversations = asyncHandler(async (req, res) => {
   const filter = { participants: req.user._id };
@@ -27,7 +68,7 @@ export const listConversations = asyncHandler(async (req, res) => {
   const conversations = await Conversation.find(filter)
     .populate(conversationPopulate)
     .sort({ lastMessageAt: -1 });
-  res.json({ conversations });
+  res.json({ conversations: await attachPayments(conversations) });
 });
 
 export const startServiceConversation = asyncHandler(async (req, res) => {
@@ -80,7 +121,8 @@ export const getConversation = asyncHandler(async (req, res) => {
     participants: req.user._id,
   }).populate(conversationPopulate);
   if (!conversation) throw new HttpError(404, "Conversation not found.");
-  res.json({ conversation });
+  const [enriched] = await attachPayments([conversation]);
+  res.json({ conversation: enriched });
 });
 
 export const sendMessage = asyncHandler(async (req, res) => {
