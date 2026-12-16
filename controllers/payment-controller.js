@@ -12,9 +12,19 @@ const NOVAC_WEBHOOK_IPS = (process.env.NOVAC_WEBHOOK_IPS ?? "18.233.137.110")
   .map((ip) => ip.trim())
   .filter(Boolean);
 
-async function novacRequest(path, options = {}) {
-  const apiKey = process.env.NOVAC_API_KEY;
-  if (!apiKey) throw new HttpError(503, "Novac payments are not configured.");
+async function novacRequest(path, options = {}, keyType = "secret") {
+  const apiKey =
+    keyType === "public"
+      ? process.env.NOVAC_PUBLIC_KEY
+      : (process.env.NOVAC_SECRET_KEY ?? process.env.NOVAC_API_KEY);
+  if (!apiKey) {
+    throw new HttpError(
+      503,
+      keyType === "public"
+        ? "Novac public key (NOVAC_PUBLIC_KEY) is not configured."
+        : "Novac secret key (NOVAC_SECRET_KEY) is not configured.",
+    );
+  }
 
   const response = await fetch(`${NOVAC_API_URL}${path}`, {
     ...options,
@@ -40,6 +50,8 @@ function sameAmount(left, right) {
 async function verifyAndSavePayment(payment) {
   const data = await novacRequest(
     `/api/v1/checkout/${encodeURIComponent(payment.reference)}/verify`,
+    {},
+    "secret",
   );
 
   if (data.transactionReference !== payment.reference) {
@@ -179,33 +191,37 @@ export const createJobPaymentCheckout = asyncHandler(async (req, res) => {
       process.env.FRONTEND_URL ?? "http://localhost:5173"
     ).replace(/\/$/, "");
     const fullName = buyer.fullName.trim().split(/\s+/);
-    const novacData = await novacRequest("/api/v1/initiate", {
-      method: "POST",
-      body: JSON.stringify({
-        transactionReference: reference,
-        amount: proposal.amount,
-        currency: "NGN",
-        metaData: JSON.stringify({
-          gigdexPaymentId: String(payment._id),
-          jobId: String(job._id),
-          proposalId: String(proposal._id),
+    const novacData = await novacRequest(
+      "/api/v1/initiate",
+      {
+        method: "POST",
+        body: JSON.stringify({
+          transactionReference: reference,
+          amount: proposal.amount,
+          currency: "NGN",
+          metaData: JSON.stringify({
+            gigdexPaymentId: String(payment._id),
+            jobId: String(job._id),
+            proposalId: String(proposal._id),
+          }),
+          redirectUrl: `${frontendUrl}/payment/success?reference=${encodeURIComponent(reference)}`,
+          allowedPaymentOptions:
+            process.env.NOVAC_PAYMENT_OPTIONS ?? "CARD,PWBT,USSD,OPAY,PALMPAY",
+          checkoutCustomerData: {
+            email: buyer.email,
+            firstName: fullName[0] ?? "GigDex",
+            lastName: fullName.slice(1).join(" ") || "Buyer",
+            phoneNumber: "",
+          },
+          checkoutCustomizationData: {
+            logoUrl: "",
+            paymentDescription: `GigDex job: ${job.title}`,
+            checkoutModalTitle: "Complete GigDex payment",
+          },
         }),
-        redirectUrl: `${frontendUrl}/payment/success?reference=${encodeURIComponent(reference)}`,
-        allowedPaymentOptions:
-          process.env.NOVAC_PAYMENT_OPTIONS ?? "CARD,PWBT,USSD,OPAY,PALMPAY",
-        checkoutCustomerData: {
-          email: buyer.email,
-          firstName: fullName[0] ?? "GigDex",
-          lastName: fullName.slice(1).join(" ") || "Buyer",
-          phoneNumber: "",
-        },
-        checkoutCustomizationData: {
-          logoUrl: "",
-          paymentDescription: `GigDex job: ${job.title}`,
-          checkoutModalTitle: "Complete GigDex payment",
-        },
-      }),
-    });
+      },
+      "public",
+    );
 
     if (!novacData.paymentRedirectUrl) {
       throw new HttpError(502, "Novac did not return a checkout URL.");
@@ -232,8 +248,9 @@ export const createJobPaymentCheckout = asyncHandler(async (req, res) => {
 });
 
 export const verifyJobPayment = asyncHandler(async (req, res) => {
+  const reference = String(req.params.reference ?? "").split("?")[0].trim();
   const payment = await Payment.findOne({
-    reference: req.params.reference,
+    reference,
     buyer: req.user.user_id,
   });
   if (!payment) throw new HttpError(404, "Payment not found.");
