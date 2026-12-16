@@ -74,9 +74,13 @@ export const login = asyncHandler(async (req, res) => {
     throw new HttpError(401, "Email or password is incorrect.");
   }
 
-  const token = jwt.sign({ user_id: user._id }, process.env.JWT_SECRET, {
-    expiresIn: "2d",
-  });
+  const token = jwt.sign(
+    { user_id: user._id, ...user._doc },
+    process.env.JWT_SECRET,
+    {
+      expiresIn: "2d",
+    },
+  );
 
   res.status(200).json({
     message: "Login successful",

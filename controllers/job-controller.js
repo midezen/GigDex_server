@@ -54,6 +54,7 @@ export const getJob = asyncHandler(async (req, res) => {
 });
 
 export const createJob = asyncHandler(async (req, res) => {
+  console.log(req.user);
   if (req.user.role !== "buyer")
     throw new HttpError(403, "Switch to buyer mode to post a job.");
   const job = await Job.create({
