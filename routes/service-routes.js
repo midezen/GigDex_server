@@ -6,12 +6,12 @@ import {
   listServices,
   updateService,
 } from "../controllers/service-controller.js";
-import { requireAuth } from "../middleware/auth.js";
+import { optionalAuth, requireAuth } from "../middleware/auth.js";
 import { imageUpload } from "../middleware/upload.js";
 
 const router = Router();
 
-router.get("/", listServices);
+router.get("/", optionalAuth, listServices);
 router.get("/:serviceId", getService);
 router.post("/", requireAuth, imageUpload.single("image"), createService);
 router.patch(

@@ -6,6 +6,7 @@ import Proposal from "../models/Proposal.js";
 import { deleteImage, uploadImage } from "../config/cloudinary.js";
 import { asyncHandler, HttpError, requireText } from "../utils/http.js";
 import { normalizeSellerProfile } from "../utils/seller-profile.js";
+import { syncUserServiceOffer } from "../utils/sync-service.js";
 import { toProfileUser, toPublicUser } from "../utils/user-view.js";
 
 const requireServiceSeller = (user) => {
@@ -87,6 +88,7 @@ export const updateRole = asyncHandler(async (req, res) => {
     { new: true, runValidators: true },
   );
   if (!user) throw new HttpError(404, "Profile not found.");
+  await syncUserServiceOffer(user);
   res.json({ user: toPublicUser(user) });
 });
 
@@ -101,6 +103,7 @@ export const updateAvailability = asyncHandler(async (req, res) => {
     { new: true, runValidators: true },
   );
   if (!user) throw new HttpError(403, "Only sellers can change availability.");
+  await syncUserServiceOffer(user);
   res.json({ isAvailable: user.isAvailable });
 });
 
@@ -142,6 +145,7 @@ export const updateSellerProfile = asyncHandler(async (req, res) => {
     { new: true, runValidators: true },
   );
   if (!user) throw new HttpError(403, "Switch to seller mode first.");
+  await syncUserServiceOffer(user);
   res.json({
     sellerProfile: user.sellerProfile,
     user: toPublicUser(user),

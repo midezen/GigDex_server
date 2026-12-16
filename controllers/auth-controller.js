@@ -3,6 +3,7 @@ import User from "../models/User.js";
 import { asyncHandler, HttpError, requireText } from "../utils/http.js";
 import { isOauStudentEmail } from "../utils/student-email.js";
 import { normalizeSellerProfile } from "../utils/seller-profile.js";
+import { syncUserServiceOffer } from "../utils/sync-service.js";
 import { toPublicUser } from "../utils/user-view.js";
 
 import jwt from "jsonwebtoken";
@@ -56,6 +57,7 @@ export const register = asyncHandler(async (req, res) => {
     role,
     ...(sellerProfile ? { sellerProfile } : {}),
   });
+  await syncUserServiceOffer(user);
   res.status(201).json({ user: toPublicUser(user) });
 });
 

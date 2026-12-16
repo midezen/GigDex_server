@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import Service from "../models/Service.js";
 import { deleteImage, uploadImage } from "../config/cloudinary.js";
+import { backfillMissingServices } from "../utils/sync-service.js";
 import {
   asyncHandler,
   HttpError,
@@ -11,12 +12,18 @@ import {
 const providerFields = "fullName department avatar isAvailable sellerProfile";
 
 export const listServices = asyncHandler(async (req, res) => {
+  await backfillMissingServices();
+
   const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
   const limit = Math.min(
     50,
     Math.max(1, Number.parseInt(req.query.limit, 10) || 20),
   );
   const filter = { status: "active" };
+  const viewerId = req.user?.user_id ?? req.user?._id;
+  if (viewerId && mongoose.isValidObjectId(viewerId)) {
+    filter.owner = { $ne: viewerId };
+  }
 
   if (typeof req.query.category === "string" && req.query.category.trim()) {
     filter.category = req.query.category.trim();
